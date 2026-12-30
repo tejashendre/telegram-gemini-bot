@@ -293,39 +293,6 @@ export async function generateGeminiText(
   throw new Error(failure);
 }
 
-export async function fetchWithRetry(
-  url: string,
-  options: RequestInit,
-  retries = 3,
-  delayMs = 1000
-): Promise<Response> {
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const response = await fetch(url, options);
-      if (response.ok) {
-        return response;
-      }
-      
-      if (response.status === 429 || response.status >= 500) {
-        console.warn(`[Gemini API] Attempt ${attempt} failed with status ${response.status}. Retrying in ${delayMs * attempt}ms...`);
-        if (attempt < retries) {
-          await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
-          continue;
-        }
-      }
-      return response;
-    } catch (err) {
-      console.warn(`[Gemini API] Attempt ${attempt} connection failed:`, err);
-      if (attempt < retries) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw new Error(`Request failed after ${retries} retries`);
-}
-
 export async function queryGemini(
   userMessage: string,
   apiKey: string
@@ -342,11 +309,11 @@ export async function queryGemini(
         : "N/A";
       
       const dayRangeStr = quote.dayLow !== null && quote.dayHigh !== null
-        ? `$${quote.dayLow.toFixed(2)} - $${quote.dayHigh.toFixed(2)}`
+        ? `${quote.dayLow.toFixed(2)} - ${quote.dayHigh.toFixed(2)} ${quote.currency}`
         : "N/A";
 
       const fiftyTwoWeekRangeStr = quote.fiftyTwoWeekLow !== null && quote.fiftyTwoWeekHigh !== null
-        ? `$${quote.fiftyTwoWeekLow.toFixed(2)} - $${quote.fiftyTwoWeekHigh.toFixed(2)}`
+        ? `${quote.fiftyTwoWeekLow.toFixed(2)} - ${quote.fiftyTwoWeekHigh.toFixed(2)} ${quote.currency}`
         : "N/A";
 
       const volumeStr = quote.volume !== null
@@ -356,9 +323,9 @@ export async function queryGemini(
       liveDataPrompt = `\n\n[Real-time Live Market Data Context]:
 - Asset Name: ${quote.name}
 - Ticker/Symbol: ${quote.symbol}
-- Current Live Price: $${quote.price.toFixed(2)} ${quote.currency}
+- Current Live Price: ${quote.price.toFixed(2)} ${quote.currency}
 - Daily Change: ${changeStr}
-- Previous Day Close Price: $${quote.prevClose !== null ? quote.prevClose.toFixed(2) : "N/A"}
+- Previous Day Close Price: ${quote.prevClose !== null ? `${quote.prevClose.toFixed(2)} ${quote.currency}` : "N/A"}
 - Day's Trading Range: ${dayRangeStr}
 - 52-Week Trading Range: ${fiftyTwoWeekRangeStr}
 - Market Trading Volume: ${volumeStr} shares

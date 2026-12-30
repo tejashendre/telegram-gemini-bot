@@ -2,7 +2,7 @@
 
 > **Real-time market data sentiment and financial telemetry bot delivered straight to your phone.**
 
-A Next.js 14 (App Router) Telegram bot using the Gemini API (gemini-3.8-flash with gemini-3-flash-preview fallback model) for real-time financial data synthesis and market sentiment delivery. Uses webhooks and interim Telegram messages for Vercel serverless.
+A Next.js 15 (App Router) Telegram bot using the Gemini API (gemini-3.8-flash with gemini-3-flash-preview fallback model) for real-time financial data synthesis and market sentiment delivery. Uses webhooks and interim Telegram messages for Vercel serverless.
 
 **Project films:** two independently composed 20-second cuts, with music and soft action chimes.
 
@@ -66,7 +66,7 @@ graph TD
 
 ## 4. Tech Stack
 
-- **Framework:** Next.js 14 (App Router), TypeScript
+- **Framework:** Next.js 15 (App Router), TypeScript
 - **APIs:** Telegram Bot API (Webhooks), Google Gemini API
 - **Deployment:** Vercel (Serverless Functions)
 

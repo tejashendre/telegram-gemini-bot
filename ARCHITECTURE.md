@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-- Next.js 14 App Router deployed on Vercel; Telegram posts updates to `/api/telegram`.
+- Next.js 15 App Router deployed on Vercel; Telegram posts updates to `/api/telegram`.
 - grammY routes commands and replies. Handlers await Gemini and Telegram delivery before acknowledging the webhook.
 - `src/lib/gemini.ts` owns shared generation with configurable primary/fallback models, header authentication, bounded requests and response validation.
 - `src/lib/brief-generator.ts` fetches Yahoo quotes concurrently and assembles the daily report.

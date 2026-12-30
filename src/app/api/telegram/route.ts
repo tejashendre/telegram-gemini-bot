@@ -206,7 +206,7 @@ export async function POST(req: NextRequest) {
     console.error("[telegram] Webhook error:", errMsg);
     if (errStack) console.error("[telegram] Stack:", errStack);
     return NextResponse.json(
-      { ok: false, error: "Webhook handler failed", details: errMsg },
+      { ok: false, error: "Webhook handler failed" },
       { status: 500 }
     );
   }
