@@ -2,7 +2,7 @@
 
 > **Real-time market data sentiment and financial telemetry bot delivered straight to your phone.**
 
-A Next.js 14 (App Router) Telegram bot using the Gemini API (gemini-3.8-flash with gemini-3-flash-preview fallback model) for real-time financial data synthesis and market sentiment delivery. Uses webhooks and interim Telegram messages for Vercel serverless.
+A Next.js 15 (App Router) Telegram bot using the Gemini API (gemini-3.8-flash with gemini-3-flash-preview fallback model) for real-time financial data synthesis and market sentiment delivery. Uses webhooks and interim Telegram messages for Vercel serverless.
 
 **Project films:** two independently composed 20-second cuts, with music and soft action chimes.
 
@@ -40,8 +40,8 @@ The webhook sends an interim Telegram message while processing the query. It awa
 ```mermaid
 graph TD
     A[Telegram User] -->|Commands / Queries| B(Next.js API Route)
-    B -->|Webhook ACK 200 OK| A
-    B -->|Async Processing| C{Command Router}
+    B -->|Interim message| A
+    B -->|Process, then return 200| C{Command Router}
     
     C -->|Market Data Need| D[Financial APIs / Data Sources]
     D -->|Raw Data| E(Google Gemini Flash LLM)
@@ -60,13 +60,13 @@ graph TD
 
 - **Serverless Resilience:** Designed specifically for Vercel's App Router environment. The webhook awaits processing, with bounded market-data requests and Gemini fallback attempts.
 - **Speed over Bloat:** Uses `gemini-3.8-flash with gemini-3-flash-preview fallback` because intelligence delivery on mobile messaging needs to be near-instantaneous.
-- **Secure by Default:** Utilizes a custom `CRON_SECRET` to secure scheduled tasks and locks telemetry down to specific authorized `TELEGRAM_CHAT_ID`s.
+- **Access checks:** Scheduled and test routes need `CRON_SECRET`. The webhook accepts only requests that carry `TELEGRAM_WEBHOOK_SECRET`, once it is set. The daily report goes only to the chat IDs in `TELEGRAM_SUBSCRIBED_USERS`. Anyone who finds the bot can still ask it a question.
 
 ---
 
 ## 4. Tech Stack
 
-- **Framework:** Next.js 14 (App Router), TypeScript
+- **Framework:** Next.js 15 (App Router), TypeScript
 - **APIs:** Telegram Bot API (Webhooks), Google Gemini API
 - **Deployment:** Vercel (Serverless Functions)
 
@@ -76,7 +76,7 @@ graph TD
 
 1. Install dependencies: `npm install`
 2. Create `.env.local` file with your environment variables.
-3. Set Webhook: `curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://YOUR_DOMAIN/api/telegram"`
+3. Set Webhook: `curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" -d "url=https://YOUR_DOMAIN/api/telegram" -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"`
 4. Run locally: `npm run dev`
 
 ## Recovery and configuration

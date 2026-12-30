@@ -2,6 +2,7 @@ import { Bot } from "grammy";
 import { NextRequest, NextResponse } from "next/server";
 import { queryGemini } from "@/lib/gemini";
 import { generateMorningBrief } from "@/lib/brief-generator";
+import { isFromTelegram } from "@/lib/webhook-auth";
 import {
   addUser,
   removeUser,
@@ -28,6 +29,10 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isFromTelegram(req.headers.get("x-telegram-bot-api-secret-token"), process.env.TELEGRAM_WEBHOOK_SECRET)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   const hasToken = Boolean(process.env.TELEGRAM_BOT_TOKEN);
   console.log("[telegram] POST received, TELEGRAM_BOT_TOKEN present:", hasToken);
 
@@ -64,9 +69,8 @@ export async function POST(req: NextRequest) {
     bot.command("start", async (ctx) => {
       const chatId = String(ctx.chat.id);
       console.log(`[telegram] /start from ${chatId}`);
-      addUser(chatId);
       await ctx.reply(
-        `👋 Welcome to Telegram Gemini Bot! Send me any ticker or financial question (e.g. AAPL, Bitcoin) to get started.\n\nYou can also click the Daily Brief button or type "Daily Brief" to get a comprehensive real-time financial report!`,
+        `👋 Welcome to Telegram Gemini Bot! Send me any ticker or financial question (e.g. AAPL, Bitcoin) to get started.\n\nYou can also click the Daily Brief button or type "Daily Brief" to get a comprehensive real-time financial report! Use /subscribe to ask for the daily report.`,
         {
           reply_markup: { remove_keyboard: true }, // Instantly removes the custom reply keyboard from user's screen
         }
@@ -139,7 +143,7 @@ export async function POST(req: NextRequest) {
       const chatId = String(ctx.chat.id);
       const text = ctx.message.text.trim();
 
-      console.log(`[telegram] Text: "${text}" from ${chatId}`);
+      console.log(`[telegram] Text message from ${chatId}`);
 
       // Double-check: skip if this is a command
       if (
@@ -148,12 +152,6 @@ export async function POST(req: NextRequest) {
       ) {
         console.log(`[telegram] Skipping command in text handler: ${text}`);
         return;
-      }
-
-      // Auto-subscribe on first message
-      if (!isUserSubscribed(chatId)) {
-        addUser(chatId);
-        console.log(`[telegram] Auto-subscribed ${chatId}`);
       }
 
       const apiKey = process.env.GEMINI_API_KEY;
@@ -208,7 +206,7 @@ export async function POST(req: NextRequest) {
     console.error("[telegram] Webhook error:", errMsg);
     if (errStack) console.error("[telegram] Stack:", errStack);
     return NextResponse.json(
-      { ok: false, error: "Webhook handler failed", details: errMsg },
+      { ok: false, error: "Webhook handler failed" },
       { status: 500 }
     );
   }

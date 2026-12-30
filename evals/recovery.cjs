@@ -71,3 +71,32 @@ test('Nifty prices are labelled in rupees', () => {
     change: null, changePercent: null, marketTime: null, status: 'Closing Price', sparkline: '' });
   assert.ok(formatted.includes('₹25000.00'));
 });
+
+test('webhook accepts only the configured secret, and stays open until one is set', () => {
+  const { isFromTelegram } = require('../src/lib/webhook-auth.ts');
+  assert.equal(isFromTelegram('abc123', 'abc123'), true);
+  assert.equal(isFromTelegram('abc124', 'abc123'), false);
+  assert.equal(isFromTelegram('abc', 'abc123'), false);
+  assert.equal(isFromTelegram(null, 'abc123'), false);
+  assert.equal(isFromTelegram(null, undefined), true);
+});
+
+test('daily report goes only to the configured chat IDs', () => {
+  process.env.TELEGRAM_SUBSCRIBED_USERS = '111, 222';
+  const { getSubscribedUsers } = require('../src/lib/user-storage.ts');
+  assert.deepEqual(getSubscribedUsers(), ['111', '222']);
+});
+
+test('chat prices carry the quote currency, not a dollar sign', async () => {
+  let prompt;
+  global.fetch = async (url, options) => {
+    if (String(url).includes('yahoo')) return Response.json({ chart: { result: [{ meta: {
+      regularMarketPrice: 26000, previousClose: 25900, regularMarketDayLow: 25800, regularMarketDayHigh: 26100, currency: 'INR'
+    }, indicators: { quote: [{ close: [25900, 26000] }] } }] } });
+    prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    return answer([{ text: 'Analysis' }]);
+  };
+  await queryGemini('Nifty', 'test-key');
+  assert.match(prompt, /Current Live Price: 26000\.00 INR/);
+  assert.doesNotMatch(prompt, /\$/);
+});
